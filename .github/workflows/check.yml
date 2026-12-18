@@ -1,0 +1,34 @@
+name: Verify offline simulator
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python -m pip install ruff==0.17.6 mypy==1.19.1 playwright==1.62.0
+      - run: python -m playwright install --with-deps chrome
+      - run: python -m mypy .
+      - run: ruff check .
+      - run: python -m unittest -v
+      - run: for file in *.js; do node --check "$file"; done
+      - run: python build.py
+      - run: python browser_check.py dist/index.html
+      - name: Reproduce synthetic datasets
+        run: |
+          python experiment.py --export-js "$RUNNER_TEMP/results_data.js"
+          cmp results_data.js "$RUNNER_TEMP/results_data.js"
+          python presence.py --export-js "$RUNNER_TEMP/presence_data.js"
+          cmp presence_data.js "$RUNNER_TEMP/presence_data.js"
+          python drift.py --export-js "$RUNNER_TEMP/drift_data.js"
+          cmp drift_data.js "$RUNNER_TEMP/drift_data.js"

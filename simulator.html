@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en-AU" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Silence Witness - IFQ583 Interactive Study Lab</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="mast" id="top">
+    <div class="wrap">
+      <a class="brand" href="#top">
+        <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="9" fill="currentColor"/>
+          <path d="M5 19h7l4-11 5 20 3-9h7" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>Silence Witness
+      </a>
+      <nav aria-label="Lab sections">
+        <a href="#scenario">Scenarios</a>
+        <a href="#benchmark">Benchmarks</a>
+        <a href="#presence">Device check</a>
+        <a href="#local-model">Local model</a>
+        <a href="#tamper-lab">Tamper lab</a>
+        <a href="#external-evidence">Evidence</a>
+        <a href="#method">Method</a>
+      </nav>
+      <div class="mast-tools">
+        <span class="mode">Offline study lab</span>
+        <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false">Dark mode</button>
+        <button type="button" class="btn btn-ghost" id="btn-print">Print / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sky">
+    <div class="hero wrap">
+      <div>
+        <p class="kicker">IFQ583 &nbsp; / &nbsp; Device security study companion</p>
+        <h1>Sleeping laptop or<br><span>silent agent?</span></h1>
+        <p class="lead">Investigate a missed security heartbeat across three simulated Australian medical clinics. Compare network witnesses, inspect a local CPU schedule model, verify model-bound Merkle checkpoints, and explore checked external evidence.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#scenario">Explore scenarios <span aria-hidden="true">&#8595;</span></a>
+          <a class="btn" href="#tamper-lab">Open tamper lab</a>
+        </div>
+      </div>
+      <img class="hero-art" src="clinic.webp" width="1344" height="756" alt="Isometric illustration of a three-site medical clinic group linked to a network router witness and a laptop emitting a heartbeat.">
+    </div>
+  </div>
+
+  <div class="kpi-bar" role="region" aria-label="Headline study metrics">
+    <div class="wrap">
+      <ul class="kpi-grid">
+        <li>
+          <span class="kpi-tag">Simulated / device check</span>
+          <strong class="kpi-val is-accent" id="kpi-laptop">0.7% -&gt; 41.7%</strong>
+          <span class="kpi-lbl">Killed laptop agents caught within 4 h (50% sleep, 30% off-site)</span>
+        </li>
+        <li>
+          <span class="kpi-tag">Simulated / witness design</span>
+          <strong class="kpi-val" id="kpi-server">47.5% -&gt; 100.0%</strong>
+          <span class="kpi-lbl">Server kills caught: same-site peers vs always-on router</span>
+        </li>
+        <li>
+          <span class="kpi-tag">Simulated / extended hours</span>
+          <strong class="kpi-val" id="kpi-extended">+14.2 pts</strong>
+          <span class="kpi-lbl">Reception gain vs hardcoded Mon-Fri rule (Tue/Thu late + Sat)</span>
+        </li>
+        <li>
+          <span class="kpi-tag">Design / privacy boundary</span>
+          <strong class="kpi-val">32 bytes</strong>
+          <span class="kpi-lbl">External checkpoint digest (root + tree size + model hash; local CPU only)</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <main id="main">
+      <noscript><p class="error-state">Enable JavaScript to explore these offline simulations.</p></noscript>
+      <div id="error-host" hidden></div>
+
+      <section id="scenario" class="band" aria-labelledby="scenario-title">
+        <div class="band-head">
+          <div><p class="kicker">01 / Signal timeline</p><h2 id="scenario-title">Investigate a laptop</h2></div>
+          <div class="segmented" role="group" aria-label="Example day">
+            <button type="button" aria-pressed="true" data-scenario="stopped">Agent stopped</button>
+            <button type="button" aria-pressed="false" data-scenario="asleep">Sleep on Wi-Fi</button>
+            <button type="button" aria-pressed="false" data-scenario="shutdown">Shutdown</button>
+            <button type="button" aria-pressed="false" data-scenario="away">Off-site</button>
+          </div>
+        </div>
+        <div class="panel trace">
+          <div>
+            <div class="trace-head"><h3>Clinic 01 &nbsp; / &nbsp; Laptop 02</h3><output for="clock" id="time"></output></div>
+            <div class="signals">
+              <div>Clinic network</div><div class="strip" id="network"></div>
+              <div>Agent heartbeat</div><div class="strip" id="heartbeat"></div>
+              <label for="clock">Time of day</label><input id="clock" type="range" min="0" max="143" step="1" value="72">
+              <div></div><div class="axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+            </div>
+            <p class="muted">Move the time marker in ten-minute steps. Coloured bars show a signal. Grey means no signal.</p>
+          </div>
+          <aside aria-live="polite">
+            <p class="kicker">Signal assessment</p>
+            <h3 id="decision">Loading example...</h3>
+            <p id="evidence"></p>
+            <p id="action"></p>
+          </aside>
+        </div>
+        <p class="muted note">Illustrative timelines only. These prompts explain the signals. The model comparisons below use separate simulated runs.</p>
+      </section>
+
+      <div id="app-content" hidden>
+        <section class="band" id="benchmark" aria-labelledby="bench-heading">
+          <div class="band-head">
+            <div>
+              <p class="kicker">02 / Simulated benchmark</p>
+              <h2 id="bench-heading">Who can confirm the site is online?</h2>
+            </div>
+            <div class="segmented" role="group" aria-label="Outage witness mode">
+              <button type="button" id="btn-router" aria-pressed="true">Always-on router</button>
+              <button type="button" id="btn-peers" aria-pressed="false">Same-site peers</button>
+            </div>
+          </div>
+
+          <div class="callout" id="bench-callout" aria-live="polite"></div>
+
+          <div class="split-7-5" style="margin-bottom: var(--space-6);">
+            <div class="panel panel-tight">
+              <div class="chart-head">
+                <h3>Detection rate by role (mean, +/-1 SD whiskers)</h3>
+              </div>
+              <div class="chart-legend" aria-hidden="true">
+                <span class="legend-item"><span class="legend-swatch" style="background:var(--slate-series)"></span>timeout</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:var(--warn)"></span>opening hours</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:var(--network)"></span>role rule</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:var(--accent)"></span>learned</span>
+              </div>
+              <div id="chart-benchmark-bars"></div>
+            </div>
+            <div class="panel panel-tight">
+              <div class="chart-head">
+                <h3>Detection vs false-alarm curve</h3>
+                <div class="segmented" role="group" aria-label="Operating curve metric">
+                  <button type="button" data-sweep="device" aria-pressed="true">Laptop (device)</button>
+                  <button type="button" data-sweep="router" aria-pressed="false">Reception (router)</button>
+                </div>
+              </div>
+              <div class="chart-legend" aria-hidden="true">
+                <span class="legend-item"><span class="legend-line" style="border-color:var(--accent)"></span>learned</span>
+                <span class="legend-item"><span class="legend-line" style="border-color:var(--network); border-top-style:dashed"></span>role rule</span>
+                <span class="legend-item"><span class="legend-line" style="border-color:var(--slate-series); border-top-style:dotted"></span>timeout</span>
+              </div>
+              <div id="chart-fa-tradeoff"></div>
+              <p class="muted" id="fa-sweep-note" style="margin-top:0.4rem; font-size:0.8rem;"></p>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-bottom: var(--space-6);">
+            <div class="table-scroll" tabindex="0">
+              <table>
+                <caption id="bench-caption" class="muted">
+                  Simulated data: mean (SD) over 20 seeded runs, 15 devices across 3 sites.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Detector</th>
+                    <th scope="col">FA/wk</th>
+                    <th scope="col">Cal/dev</th>
+                    <th scope="col">Zero%</th>
+                    <th scope="col">Server %</th>
+                    <th scope="col">Reception %</th>
+                    <th scope="col">Laptop %</th>
+                    <th scope="col">Site-wide %</th>
+                  </tr>
+                </thead>
+                <tbody id="bench-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="split-7-5">
+            <div class="panel panel-tight">
+              <h3 id="paired-heading">Paired false-alarm differences</h3>
+              <p class="muted">
+                All detectors face the same fleets, so paired differences avoid masking systematic
+                gaps inside unpaired run SDs. Integer baselines sit further below the nominal budget
+                because tied peaks tighten strict <code>&gt;</code> cutoffs.
+              </p>
+              <div class="table-scroll" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Comparison</th>
+                      <th scope="col">Mean diff</th>
+                      <th scope="col">SD</th>
+                      <th scope="col" id="paired-df">t (df=19)</th>
+                      <th scope="col">Pos runs</th>
+                    </tr>
+                  </thead>
+                  <tbody id="paired-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel panel-tight">
+              <h3>Per-role median delay (min)</h3>
+              <p class="muted" id="delay-note">
+                Caught attacks only (right-censored at 4 hours; <code>-</code> = none caught).
+              </p>
+              <div class="table-scroll" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Detector</th>
+                      <th scope="col">Server</th>
+                      <th scope="col">Reception</th>
+                      <th scope="col">Laptop</th>
+                    </tr>
+                  </thead>
+                  <tbody id="delay-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="band" id="presence" aria-labelledby="presence-heading">
+          <div class="band-head">
+            <div>
+              <p class="kicker">03 / Device check</p>
+              <h2 id="presence-heading">Does checking each laptop help?</h2>
+            </div>
+            <p class="muted">Vary connected sleep and off-site work. Compare how often each method detects a stopped laptop agent within four hours.</p>
+          </div>
+
+          <div class="callout is-warn" id="presence-error" role="alert" hidden></div>
+          <div id="presence-data">
+            <div class="controls">
+              <div>
+                <p id="standby-label">Chance of staying connected after power-off</p>
+                <div class="segmented" role="group" aria-labelledby="standby-label">
+                  <button type="button" data-key="standby" data-value="0" aria-pressed="false">0%</button>
+                  <button type="button" data-key="standby" data-value="0.25" aria-pressed="false">25%</button>
+                  <button type="button" data-key="standby" data-value="0.5" aria-pressed="false">50%</button>
+                  <button type="button" data-key="standby" data-value="0.75" aria-pressed="false">75%</button>
+                </div>
+              </div>
+              <div>
+                <p id="offsite-label">Laptop days away from the clinic</p>
+                <div class="segmented" role="group" aria-labelledby="offsite-label">
+                  <button type="button" data-key="offsite" data-value="0" aria-pressed="false">0%</button>
+                  <button type="button" data-key="offsite" data-value="0.3" aria-pressed="false">30%</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="callout" id="presence-result" aria-live="polite"></div>
+
+            <div class="panel panel-tight" style="margin-bottom: var(--space-6);">
+              <h3>Laptop detection sensitivity across connected-sleep rates</h3>
+              <div class="chart-legend" aria-hidden="true">
+                <span class="legend-item"><span class="legend-line" style="border-color:var(--accent)"></span>Device + learned</span>
+                <span class="legend-item"><span class="legend-line" style="border-color:var(--network); border-top-style:dashed"></span>Device + role rule</span>
+                <span class="legend-item"><span class="legend-line" style="border-color:var(--warn); border-top-style:dotted"></span>Device + timeout</span>
+                <span class="legend-item"><span class="legend-line" style="border-color:var(--danger); border-top-style:dotted"></span>Site only + learned</span>
+              </div>
+              <div id="chart-presence-sweep"></div>
+            </div>
+
+            <div class="panel">
+              <div class="table-scroll" tabindex="0" role="region" aria-label="Device check results">
+                <table>
+                  <caption class="muted">Simulated data: means over 20 seeded runs, with SD for laptops. Sleep and off-site rates are assumptions, not measurements.</caption>
+                  <thead><tr><th scope="col">Method</th><th scope="col">Laptop caught</th><th scope="col">Reception</th><th scope="col">Server</th><th scope="col">False alarms/wk</th></tr></thead>
+                  <tbody id="presence-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="band" id="local-model" aria-labelledby="model-heading">
+          <div class="band-head">
+            <div>
+              <p class="kicker">04 / Local model and roster shift</p>
+              <h2 id="model-heading">When does a local model earn its keep?</h2>
+            </div>
+            <p class="muted">Inspect the 168-hour QuietModel surprise weights and test what happens on a clinic with extended evening and Saturday hours.</p>
+          </div>
+
+          <div class="callout is-warn" id="drift-error" role="alert" hidden></div>
+          <div id="drift-data">
+            <div class="split-7-5" style="margin-bottom: var(--space-6);">
+              <div class="panel panel-tight">
+                <div class="chart-head">
+                  <h3>168-hour learned surprise map (seed 0, Clinic A)</h3>
+                  <div class="btn-group">
+                    <div class="segmented" role="group" aria-label="Clinic schedule">
+                      <button type="button" data-hm-sched="standard" aria-pressed="false">Standard</button>
+                      <button type="button" data-hm-sched="extended" aria-pressed="true">Extended</button>
+                    </div>
+                    <div class="segmented" role="group" aria-label="Device role">
+                      <button type="button" data-hm-role="server" aria-pressed="false">Server</button>
+                      <button type="button" data-hm-role="reception" aria-pressed="true">Reception</button>
+                      <button type="button" data-hm-role="laptop" aria-pressed="false">Laptop</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="table-scroll" tabindex="0"><div id="chart-heatmap"></div></div>
+                <div class="chart-readout" id="heatmap-readout" aria-live="polite"></div>
+              </div>
+
+              <div class="panel panel-tight">
+                <h3>Extended-hours clinic (reception % caught)</h3>
+                <p class="muted">Mean hours: Mon/Wed/Fri 08:00-18:00, Tue/Thu 08:00-20:30 (+/-30 min), Sat 08:00-13:00 (+/-15 min); laptop weekend prob 0.45 Sat / 0.15 Sun. Hardcoded rule stays Mon-Fri 08:00-18:00.</p>
+                <div id="chart-extended-bars"></div>
+                <div class="callout is-net" id="extended-callout" style="margin-top:0.75rem; margin-bottom:0;" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel panel-tight" id="calculator">
+            <div class="chart-head">
+              <div>
+                <h3>Local deployment and anchoring estimator</h3>
+                <p class="muted" style="margin:0;">Approximate footprint for running QuietModel on a client-owned CPU (no GPU, no cloud inference). Raw heartbeat logs remain inside the clinic.</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Anchor cadence">
+                <button type="button" data-anchor="hourly" aria-pressed="true">Hourly anchor</button>
+                <button type="button" data-anchor="daily" aria-pressed="false">Daily anchor</button>
+              </div>
+            </div>
+            <div class="calc-grid">
+              <div class="calc-field">
+                <label for="calc-sites">Clinic sites <output for="calc-sites" id="out-sites">3</output></label>
+                <input id="calc-sites" type="range" min="1" max="20" step="1" value="3">
+              </div>
+              <div class="calc-field">
+                <label for="calc-devs">Devices per site <output for="calc-devs" id="out-devs">5</output></label>
+                <input id="calc-devs" type="range" min="3" max="30" step="1" value="5">
+              </div>
+              <div class="calc-field">
+                <label for="calc-interval">Heartbeat interval <output for="calc-interval" id="out-interval">10 min</output></label>
+                <input id="calc-interval" type="range" min="1" max="30" step="1" value="10">
+              </div>
+              <div class="calc-field">
+                <span class="calc-label">External 32-byte digests</span>
+                <div class="calc-stat" style="padding:0.45rem 0.65rem;"><strong id="stat-anchors">8,760 / yr</strong></div>
+              </div>
+            </div>
+            <div class="calc-stats">
+              <div class="calc-stat"><strong id="stat-total-devs">15</strong><span>Total monitored devices</span></div>
+              <div class="calc-stat"><strong id="stat-beats-day">2,160</strong><span>Heartbeats / day (~269 B JSON each)</span></div>
+              <div class="calc-stat"><strong id="stat-storage-yr">202 MB/yr</strong><span>Uncompressed local ledger / yr</span></div>
+              <div class="calc-stat"><strong id="stat-model-ram">59.1 KB</strong><span>QuietModel packed numeric state</span></div>
+            </div>
+            <div class="table-scroll" tabindex="0">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Anchoring option</th>
+                    <th scope="col">Trust anchor</th>
+                    <th scope="col">Data exposed</th>
+                    <th scope="col">Operational note</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row" class="row-label">Remote WORM log</th>
+                    <td class="wrap-cell">Cloud/MSP storage lock</td>
+                    <td class="wrap-cell">Full logs (or digests)</td>
+                    <td class="wrap-cell">Simplest baseline; vulnerable if shared admin credentials are compromised.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="row-label">RFC 3161 TSA [29]</th>
+                    <td class="wrap-cell">Trusted timestamp authority</td>
+                    <td class="wrap-cell">32-byte digest + request timing</td>
+                    <td class="wrap-cell">Low latency, enterprise-friendly, relies on TSA certificate chain.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="row-label">Public ledger (e.g. OTS) [10]</th>
+                    <td class="wrap-cell">Public consensus chain</td>
+                    <td class="wrap-cell">32-byte digest + metadata</td>
+                    <td class="wrap-cell">No single party can rewrite it; settles slower; proves existence-by-time, not truth.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="band" id="tamper-lab" aria-labelledby="lab-heading">
+          <div class="band-head">
+            <div>
+              <p class="kicker">05 / Live SHA-256 verification</p>
+              <h2 id="lab-heading">Tamper lab, Merkle tree and model-bound checkpoint</h2>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-danger btn-sm" id="btn-tamper-slot">Change record 1 slot</button>
+              <button type="button" class="btn btn-warn btn-sm" id="btn-tamper-model">Raise server threshold (+1.0)</button>
+              <button type="button" class="btn btn-sm" id="btn-restore-chain">Restore ledger</button>
+            </div>
+          </div>
+
+          <div class="panel panel-tight" style="margin-bottom: var(--space-6);">
+            <div class="row-between">
+              <h3 style="margin:0;">Live 5-leaf RFC 9162 Merkle tree + checkpoint binding</h3>
+              <span id="model-badge" role="status" class="badge badge-ok">Checkpoint intact</span>
+            </div>
+            <div class="table-scroll" tabindex="0"><div id="merkle-tree-svg"></div></div>
+            <p class="muted" id="model-threshold-note" style="margin-top:0.5rem; margin-bottom:0;"></p>
+          </div>
+
+          <div class="split-7-5" style="margin-bottom: var(--space-6);">
+            <div class="panel panel-tight">
+              <div class="device-tabs" id="device-tabs" role="group" aria-label="Select simulated device"></div>
+              <div class="row-between">
+                <h3 id="selected-device-title" style="margin:0;">Device chain</h3>
+                <span id="chain-badge" role="status" class="badge badge-ok">Intact</span>
+              </div>
+              <div class="table-scroll" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Seq</th>
+                      <th scope="col">Slot</th>
+                      <th scope="col">Digest (first 16 hex)</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="chain-tbody"></tbody>
+                </table>
+              </div>
+              <p class="muted" style="margin-top:0.75rem; margin-bottom:0;">
+                Edit any slot number above to see canonical JSON SHA-256 verification fail in your browser (no server required).
+              </p>
+            </div>
+
+            <div class="panel panel-tight">
+              <div class="row-between">
+                <h3 style="margin:0;">Merkle inclusion proof</h3>
+                <span id="proof-badge" role="status" class="badge badge-ok">Verified</span>
+              </div>
+              <p class="muted" id="proof-intro">
+                Proves one device's chain head belonged to the sealed root without exposing other chains' raw records.
+              </p>
+
+              <div class="kicker" style="margin-top:0.75rem;">Reference root (local Python export)</div>
+              <div class="hash-line" id="anchored-root"></div>
+
+              <div class="kicker">Recomputed root (live JS SHA-256)</div>
+              <div class="hash-line" id="live-root"></div>
+
+              <div class="kicker" id="proof-path-label">Audit path siblings</div>
+              <ol class="proof-list" id="proof-list"></ol>
+
+              <button type="button" class="btn btn-sm" id="btn-tamper-proof">Flip first sibling nibble</button>
+            </div>
+          </div>
+
+          <div class="panel panel-tight split-7-5">
+            <div>
+              <h3>Why bind the model digest into the checkpoint?</h3>
+              <p class="muted">
+                RFC 9162 <code>merkle_root</code> does not commit to <code>tree_size</code>, and an intruder could silently raise the local AI alert threshold while keeping every heartbeat chain intact.
+                Binding <code>(epoch, tree_size, root, model_hash, prev_checkpoint)</code> catches both log truncation and silent threshold tampering. Click <strong>Raise server threshold (+1.0)</strong> above to see all five chains stay green while the checkpoint fails.
+              </p>
+              <div class="checkpoint-grid">
+                <div>
+                  <div class="kicker">Anchored model_hash (Python)</div>
+                  <div class="hash-line" id="anchored-model-hash"></div>
+                  <div class="kicker">Live model_hash (JS SHA-256)</div>
+                  <div class="hash-line" id="live-model-hash"></div>
+                </div>
+                <div>
+                  <div class="kicker">Anchored checkpoint_hash</div>
+                  <div class="hash-line" id="anchored-cp-hash"></div>
+                  <div class="kicker">Live checkpoint_hash</div>
+                  <div class="hash-line" id="live-cp-hash"></div>
+                </div>
+              </div>
+              <div class="callout is-net" id="anchor-block" hidden>
+                <div class="row-between">
+                  <h3 style="margin:0;">Public timestamp (OpenTimestamps)</h3>
+                  <span id="anchor-badge" role="status" class="badge badge-warn"></span>
+                </div>
+                <div class="kicker">Anchored checkpoint_hash</div>
+                <div class="hash-line" id="anchor-hash"></div>
+                <p class="muted" id="anchor-detail"></p>
+                <p><a id="anchor-download" href="anchor/checkpoint.ots" download>Download checkpoint.ots</a></p>
+                <p class="muted">This proves only that this digest existed by that time; it says nothing about whether the logged events are true or complete, and all data here is synthetic.</p>
+              </div>
+            </div>
+            <figure class="plate">
+              <img class="editorial-art" src="art-merkle.webp" width="1344" height="756" alt="Illustrative glass-and-navy sculpture representing layered cryptographic commitments leading to a sealed apex.">
+              <figcaption>Illustrative editorial motif. See the exact RFC 9162 binary tree diagram above for the five-leaf topology.</figcaption>
+            </figure>
+          </div>
+        </section>
+      </div>
+
+      <section class="band" id="external-evidence" aria-labelledby="evidence-heading">
+        <div class="band-head">
+          <div>
+            <p class="kicker">06 / External evidence explorer</p>
+            <h2 id="evidence-heading">Checked study figures (separate from simulation)</h2>
+          </div>
+          <div class="segmented" role="group" aria-label="Filter evidence topic">
+            <button type="button" data-ev-filter="all" aria-pressed="true">Both topics</button>
+            <button type="button" data-ev-filter="t1" aria-pressed="false">Topic 1: IoCs</button>
+            <button type="button" data-ev-filter="t2" aria-pressed="false">Topic 2: Ransomware</button>
+          </div>
+        </div>
+
+        <div class="callout is-warn">
+          <strong>Study-notes notice:</strong> Bracketed numbers match <code>RESEARCH-PACK.md</code>. Open every primary source yourself and write all report text and QUT APA 7th references in your own words. Never mix external denominators with the synthetic simulation above.
+        </div>
+
+        <div id="ev-topic-1" style="margin-bottom: var(--space-6);">
+          <div class="panel panel-tight split-5-7">
+            <div>
+              <p class="kicker">Topic 1 / Indicators of compromise (RFC 9424)</p>
+              <h3>Interactive Pyramid of Pain</h3>
+              <p class="muted">Bianco (2013), discussed in RFC 9424 [1]. Select a tier to inspect how easily an attacker changes it and how it maps to a clinic group. Note the brief's distinction: IoAs signal an attack underway; IoCs are evidence of prior compromise.</p>
+              <svg class="chart-svg" viewBox="0 0 360 228" role="group" aria-label="Pyramid of Pain six tiers from Hash Values to TTPs">
+                <polygon class="pyramid-tier" data-pyr="ttps" tabindex="0" role="button" aria-pressed="true" aria-label="TTPs: tough for attackers" points="180,8 210,42 150,42" fill="var(--danger)"/>
+                <text x="180" y="34" text-anchor="middle" font-size="10" fill="white" pointer-events="none" aria-hidden="true">TTPs</text>
+
+                <polygon class="pyramid-tier" data-pyr="tools" tabindex="0" role="button" aria-pressed="false" aria-label="Tools: challenging for attackers" points="146,46 214,46 244,80 116,80" fill="var(--warn)"/>
+                <text x="180" y="67" text-anchor="middle" font-size="10.5" fill="white" pointer-events="none" aria-hidden="true">Tools</text>
+
+                <polygon class="pyramid-tier" data-pyr="artefacts" tabindex="0" role="button" aria-pressed="false" aria-label="Network and host artefacts: annoying for attackers" points="112,84 248,84 278,118 82,118" fill="var(--accent)"/>
+                <text x="180" y="105" text-anchor="middle" font-size="10.5" fill="white" pointer-events="none" aria-hidden="true">Network / Host Artefacts</text>
+
+                <polygon class="pyramid-tier" data-pyr="domains" tabindex="0" role="button" aria-pressed="false" aria-label="Domain names: simple for attackers to change" points="78,122 282,122 312,154 48,154" fill="var(--network)"/>
+                <text x="180" y="142" text-anchor="middle" font-size="10.5" fill="white" pointer-events="none" aria-hidden="true">Domain Names</text>
+
+                <polygon class="pyramid-tier" data-pyr="ips" tabindex="0" role="button" aria-pressed="false" aria-label="IP addresses: easy for attackers to change" points="44,158 316,158 338,188 22,188" fill="var(--slate-series)"/>
+                <text x="180" y="177" text-anchor="middle" font-size="10.5" fill="white" pointer-events="none" aria-hidden="true">IP Addresses</text>
+
+                <polygon class="pyramid-tier" data-pyr="hashes" tabindex="0" role="button" aria-pressed="false" aria-label="Hash values: trivial for attackers to change" points="18,192 342,192 356,222 4,222" fill="var(--ink-secondary)"/>
+                <text x="180" y="211" text-anchor="middle" font-size="10.5" fill="white" pointer-events="none" aria-hidden="true">Hash Values</text>
+              </svg>
+              <div class="chart-readout" id="pyramid-readout" aria-live="polite">TTPs (Tactics, Techniques &amp; Procedures) - Tough for attackers. Example: disabling EDR telemetry before staging encryption (MITRE T1070 / T1486) [2, 3].</div>
+            </div>
+
+            <div>
+              <h3>IoC table study checklist (4-6 rows required)</h3>
+              <p class="muted">For each row you write in your own words in the Word template, identify the observable artefact, a plausible benign cause, and a proportionate immediate response.</p>
+              <div class="table-scroll" tabindex="0" role="region" aria-label="IoC table study checklist">
+                <table>
+                  <thead>
+                    <tr><th scope="col">Candidate signal</th><th scope="col">Benign check</th><th scope="col">Source lead</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row" class="row-label">Alert + telemetry loss</th><td class="wrap-cell">Site router outage / maintenance</td><td class="mono">[8, 19, 20]</td></tr>
+                    <tr><th scope="row" class="row-label">Cleared or altered logs</th><td class="wrap-cell">Approved log-rotation script</td><td class="mono">[2] T1070</td></tr>
+                    <tr><th scope="row" class="row-label">Mass edits / shadow copy delete</th><td class="wrap-cell">Planned backup / migration</td><td class="mono">[3] T1486</td></tr>
+                    <tr><th scope="row" class="row-label">Known bad hash / IP / domain</th><td class="wrap-cell">Shared CDN or stale feed</td><td class="mono">[1] RFC 9424</td></tr>
+                    <tr><th scope="row" class="row-label">Unusual-hour or location sign-in</th><td class="wrap-cell">Late roster shift or travel</td><td class="mono">[21] DET0560</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="muted" style="margin-top:0.65rem; margin-bottom:0;">
+                RFC 9424 lifecycle: discovery -&gt; assessment -&gt; sharing -&gt; deployment -&gt; detection -&gt; reaction -&gt; end of life [1].
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div id="ev-topic-2">
+          <div class="panel panel-tight">
+            <div class="split-7-5" style="margin-bottom: var(--space-4);">
+              <div>
+                <p class="kicker">Topic 2 / Ransomware and cryptocurrency regulation</p>
+                <h3>Why regulation narrows cash-out routes without stopping attacks</h3>
+                <p class="muted">
+                  The Ransomware Task Force (IST, 2021) includes KYC, AML and CFT compliance for exchanges, kiosks and OTC desks among its five priority recommendations [7].
+                  Australia pairs AUSTRAC crypto ATM conditions (A$5,000 limits; check latest status) and a ministerial restriction power (assented 26 Nov 2026; commences 1 Jul 2027) [12, 22] with 72-hour mandatory ransom payment reporting under the Cyber Security Act 2024 (check ss. 26-27 against turnover/SOCI scope) [14].
+                </p>
+                <div class="ev-stat-row">
+                  <div class="ev-stat"><strong>139</strong><span>ASD ACSC ransomware incidents (2025-26); extensive rose 16 -&gt; 24 [5]</span></div>
+                  <div class="ev-stat"><strong>28%</strong><span>Estimated share of victims paying ransom (claimed victims +50%) [6]</span></div>
+                  <div class="ev-stat"><strong>72 h</strong><span>AU reporting window after payment or awareness (check ss. 26-27) [14]</span></div>
+                </div>
+              </div>
+              <figure class="plate">
+                <img class="editorial-art" src="art-ransomware.webp" width="1344" height="756" alt="Editorial illustration contrasting a sealed offline backup vault with regulated payment gates and bypass bridges.">
+                <figcaption>Offline resilience versus payment-channel displacement (illustrative artwork).</figcaption>
+              </figure>
+            </div>
+            <div class="split-6-6">
+              <div>
+                <div id="chart-ev-oaic" style="margin-bottom: var(--space-4);"></div>
+                <div id="chart-ev-trm"></div>
+              </div>
+              <div>
+                <div id="chart-ev-median" style="margin-bottom: var(--space-4);"></div>
+                <div class="panel panel-tight" style="background: var(--bg-canvas); box-shadow:none;">
+                  <h3>Two distinct uses of ledgers</h3>
+                  <div class="table-scroll" tabindex="0">
+                    <table>
+                      <thead>
+                        <tr><th scope="col">Dimension</th><th scope="col">Post-extortion tracing</th><th scope="col">Pre-dispute log anchoring</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><th scope="row" class="row-label">Timing</th><td class="wrap-cell">After ransom is paid</td><td class="wrap-cell">Before an incident occurs</td></tr>
+                        <tr><th scope="row" class="row-label">What is stored</th><td class="wrap-cell">Public wallet transfers</td><td class="wrap-cell">32-byte Merkle checkpoint only</td></tr>
+                        <tr><th scope="row" class="row-label">Clinic goal</th><td class="wrap-cell">Disrupt cash-out (KYC/AML)</td><td class="wrap-cell">Prove integrity &amp; timeline</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="method" aria-labelledby="arch-heading">
+        <div class="band-head">
+          <div>
+            <p class="kicker">07 / Method and architecture</p>
+            <h2 id="arch-heading">How the simulation works</h2>
+          </div>
+          <p class="muted">All benchmark data is synthetic. External anchoring is a proposed step only.</p>
+        </div>
+
+        <figure class="plate" style="margin-bottom: var(--space-6);">
+          <img class="editorial-art" src="art-pipeline.webp" width="1344" height="756" alt="Four-station isometric pipeline showing endpoint telemetry, network router witness, local CPU matrix server, and a 32-byte crystal checkpoint across a glass privacy boundary.">
+          <figcaption>Illustrative 4-stage Silence Witness pipeline. Only the 32-byte checkpoint crosses the clinic boundary.</figcaption>
+        </figure>
+
+        <div class="panel table-scroll" tabindex="0" role="region" aria-label="Architecture diagram">
+          <svg class="arch-svg" viewBox="0 0 1000 226" role="img" aria-label="Four-stage Silence Witness pipeline: endpoint hash chain, site and per-device witness check, local QuietModel scorer, and 32-byte model-bound Merkle checkpoint.">
+            <rect x="8" y="14" width="738" height="198" rx="12" fill="var(--bg-canvas)" stroke="var(--rule-strong)" stroke-dasharray="6 4"/>
+            <text x="24" y="36" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="var(--ink-muted)" letter-spacing="1.2">INSIDE CLIENT BOUNDARY (LOCAL PC / CLINIC LAN - ZERO PHI LEAVES)</text>
+
+            <rect x="24" y="54" width="214" height="138" rx="8" fill="var(--bg-surface)" stroke="var(--rule-strong)"/>
+            <text x="40" y="78" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="var(--accent)" font-weight="700">1. HASH CHAIN</text>
+            <text x="40" y="102" font-family="Segoe UI, sans-serif" font-size="15" font-weight="600" fill="var(--ink-primary)">Endpoint heartbeat</text>
+            <text x="40" y="126" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-secondary)">10-min slot, seq, prev hash.</text>
+            <text x="40" y="144" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-secondary)">Prototype uses HMAC.</text>
+            <text x="40" y="162" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-secondary)">TPM hardware key optional.</text>
+
+            <line x1="238" y1="123" x2="270" y2="123" stroke="var(--ink-primary)" stroke-width="1.6"/>
+            <polygon points="270,123 262,118 262,128" fill="var(--ink-primary)"/>
+
+            <rect x="272" y="54" width="214" height="138" rx="8" fill="var(--bg-surface)" stroke="var(--rule-strong)"/>
+            <text x="288" y="78" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="var(--network)" font-weight="700">2. WITNESS CHECK</text>
+            <text x="288" y="102" font-family="Segoe UI, sans-serif" font-size="15" font-weight="600" fill="var(--ink-primary)">Site + device presence</text>
+            <text x="288" y="126" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-secondary)">2a: Router confirms site up.</text>
+            <text x="288" y="144" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-secondary)">2b: LAN sees that device.</text>
+            <text x="288" y="162" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-secondary)">Pauses score during outages.</text>
+
+            <line x1="486" y1="123" x2="518" y2="123" stroke="var(--ink-primary)" stroke-width="1.6"/>
+            <polygon points="518,123 510,118 510,128" fill="var(--ink-primary)"/>
+
+            <rect x="520" y="54" width="210" height="138" rx="8" fill="var(--bg-surface)" stroke="var(--rule-strong)"/>
+            <text x="536" y="78" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="var(--accent)" font-weight="700">3. LOCAL SCORER</text>
+            <text x="536" y="102" font-family="Segoe UI, sans-serif" font-size="15" font-weight="600" fill="var(--ink-primary)">QuietModel (CPU)</text>
+            <text x="536" y="126" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-secondary)">168 hour-of-week buckets.</text>
+            <text x="536" y="144" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-secondary)">Laplace surprise, no GPU.</text>
+            <text x="536" y="162" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-secondary)">Per-device calibrated cutoff.</text>
+
+            <line x1="730" y1="123" x2="778" y2="123" stroke="var(--accent)" stroke-width="2"/>
+            <polygon points="778,123 770,118 770,128" fill="var(--accent)"/>
+
+            <rect x="780" y="54" width="212" height="138" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+            <text x="796" y="78" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="var(--accent)" font-weight="700">4. MODEL CHECKPOINT</text>
+            <text x="796" y="102" font-family="Segoe UI, sans-serif" font-size="15" font-weight="600" fill="var(--ink-primary)">32-byte digest only</text>
+            <text x="796" y="126" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-primary)">RFC 9162 root + tree_size</text>
+            <text x="796" y="144" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-primary)">+ epoch + model_hash + prev.</text>
+            <text x="796" y="162" font-family="Segoe UI, sans-serif" font-size="12" fill="var(--ink-secondary)">Computed only; not published.</text>
+          </svg>
+        </div>
+
+        <div class="split-7-5 stack-gap">
+          <div>
+            <h3>What does the local model learn?</h3>
+            <p>Each device has 168 hourly buckets, one for each hour of the week. The model counts quiet ten-minute intervals and applies Laplace smoothing so a rare event never has zero probability. A gap during a normally busy hour accumulates surprise weight faster.</p>
+            <p>The role rule uses a fixed timeout for servers and weekday opening hours (08:00-18:00) for other devices. Compare both methods across standard hours, matched false-alarm rates, and the extended-hours clinic before recommending a model.</p>
+            <p>A local pilot would need authenticated timestamps, reliable device identities, a separate network observer, and a protected collector. The experiment runs on a CPU with zero GPU, cloud inference, or third-party packages.</p>
+          </div>
+          <aside class="meta-ledger" aria-label="Simulation configuration">
+            <p class="kicker">Run parameters (from experiment.py)</p>
+            <dl id="meta-dl">
+              <dt>Status</dt><dd id="load-status">Loading...</dd>
+            </dl>
+          </aside>
+        </div>
+      </section>
+
+      <section class="band" id="limits" aria-labelledby="limits-heading">
+        <div class="band-head">
+          <div>
+            <p class="kicker">08 / Limitations</p>
+            <h2 id="limits-heading">What this prototype does not prove</h2>
+          </div>
+        </div>
+        <ul class="limits-list">
+          <li>
+            <h3>Simulated data, not clinic evidence</h3>
+            <p class="muted">Heartbeats are synthetic (late starts, leave, Tuesday patch reboots, 4 random outages per site). Numbers show mechanism behaviour, not real-world clinic accuracy.</p>
+          </li>
+          <li>
+            <h3>Live-heartbeat intruders stay hidden</h3>
+            <p class="muted">An attacker who keeps the agent running triggers no silence alert. The prototype uses HMAC as a stand-in for a hardware TPM signing key.</p>
+          </li>
+          <li>
+            <h3>Anchoring proves existence, not truth</h3>
+            <p class="muted">A timestamp authority or public chain proves a 32-byte checkpoint existed by a given time. It cannot prove the original events were truthful or complete, and this demo never broadcasts anything.</p>
+          </li>
+          <li>
+            <h3>Witness blinding</h3>
+            <p class="muted">Killing every endpoint at a site drops peer-witness detection to 0.0%. Cutting the router or WAN link blinds a same-site router witness too.</p>
+          </li>
+          <li>
+            <h3>A disconnected device cannot be judged</h3>
+            <p class="muted">The device check fails if an attacker takes the laptop off the network, and sees nothing while staff work off-site. Randomised MACs and stale DHCP leases are not simulated.</p>
+          </li>
+          <li>
+            <h3>Favourable presence assumptions</h3>
+            <p class="muted">The simulated network sees true power state with 1% misses, the attacker never waits for a quiet hour, and sleep/off-site rates stay fixed between training and testing.</p>
+          </li>
+          <li>
+            <h3>Extended-hours gain assumes an unedited rule</h3>
+            <p class="muted">QuietModel beats the hardcoded Mon-Fri 08:00-18:00 rule on extended hours (+14.2 pts reception), but an administrator who manually updates the rule would recover that gap at lower false-alarm volume.</p>
+          </li>
+          <li>
+            <h3>Work-pattern metadata is sensitive</h3>
+            <p class="muted">Raw heartbeat timestamps reveal staff schedules. Only the 32-byte checkpoint hash is intended to leave the clinic boundary; keep raw logs access-controlled.</p>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <span>Study prototype - Synthetic data from <code>experiment.py</code>, <code>presence.py</code>, and <code>drift.py</code>.</span>
+      <span>Illustrations are decorative; external stats traced to <code>RESEARCH-PACK.md</code>. Keep separate from assessed prose.</span>
+    </footer>
+  </div>
+
+  <script src="lab.js"></script>
+  <script src="charts.js"></script>
+  <script src="results_data.js"></script>
+  <script src="presence_data.js"></script>
+  <script src="drift_data.js"></script>
+  <script src="anchor_data.js"></script>
+  <script src="simulator.js"></script>
+  <script src="presence-view.js"></script>
+  <script src="drift-view.js"></script>
+  <script src="anchor-view.js"></script>
+</body>
+</html>
